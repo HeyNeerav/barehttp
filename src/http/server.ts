@@ -47,7 +47,7 @@ export async function serveClient(conn: TCPConn): Promise<void> {
       if (data.length === 0) {
         console.log("end connection", socket.remoteAddress, socket.remotePort);
         if (buf.length === 0) {
-          return; // EOF
+          return;
         }
         throw new HTTPError(400, "Unexpected EOF");
       }
@@ -56,10 +56,9 @@ export async function serveClient(conn: TCPConn): Promise<void> {
 
     const reqBody: BodyReader = readerFromReq(conn, buf, msg);
     const res: HTTPRes = await handleReq(msg, reqBody);
-
     await writeHTTPResp(writer, res);
 
-    if (msg.version === "1.0") {
+    if (msg.version === "HTTP/1.0") {
       return;
     }
 
