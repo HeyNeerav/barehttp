@@ -4,7 +4,7 @@ import type { BodyReader, BufferGenerator, HTTPReq, HTTPRes } from "./types";
 
 import { soRead } from "@/tcp/connection";
 import type { TCPConn } from "@/tcp/types";
-import { bufPop, bufPush, type DynBuf } from "@/buffer/dynamic-buffer";
+import { bufGet, bufPop, bufPush, type DynBuf } from "@/buffer/dynamic-buffer";
 
 const CRLF = Buffer.from("\r\n");
 
@@ -29,9 +29,7 @@ export function readerFromConnLength(
 
       const consume = Math.min(buf.length, remain);
       remain -= consume;
-      const data = Buffer.from(
-        buf.data.subarray(buf.start, buf.start + consume),
-      );
+      const data = Buffer.from(bufGet(buf, consume));
       bufPop(buf, consume);
       return data;
     },
@@ -48,16 +46,14 @@ export async function bufExpectMore(conn: TCPConn, buf: DynBuf, msg: string) {
 
 async function* readChunks(conn: TCPConn, buf: DynBuf): BufferGenerator {
   for (let last = false; !last; ) {
-    const idx = buf.data
-      .subarray(buf.start, buf.start + buf.length)
-      .indexOf(CRLF);
+    const idx = bufGet(buf).indexOf(CRLF);
 
     if (idx < 0) {
       await bufExpectMore(conn, buf, "chunk size");
       continue;
     }
 
-    const sizeLine = buf.data.subarray(buf.start, buf.start + idx);
+    const sizeLine = bufGet(buf, idx);
     let remain = parseInt(sizeLine.toString(), 16);
 
     bufPop(buf, idx + 2);
@@ -70,9 +66,7 @@ async function* readChunks(conn: TCPConn, buf: DynBuf): BufferGenerator {
       }
 
       const consume = Math.min(remain, buf.length);
-      const data = Buffer.from(
-        buf.data.subarray(buf.start, buf.start + consume),
-      );
+      const data = Buffer.from(bufGet(buf, consume));
 
       bufPop(buf, consume);
       remain -= consume;
@@ -96,9 +90,7 @@ export function readerFromConnEOF(conn: TCPConn, buf: DynBuf): BodyReader {
         bufPush(buf, data);
       }
 
-      const data = Buffer.from(
-        buf.data.subarray(buf.start, buf.start + buf.length),
-      );
+      const data = Buffer.from(bufGet(buf, buf.length));
       bufPop(buf, buf.length);
       return data;
     },

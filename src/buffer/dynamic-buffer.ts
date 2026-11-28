@@ -4,6 +4,12 @@ export type DynBuf = {
   length: number;
 };
 
+export function bufGet(buf: DynBuf, len?: number): Buffer {
+  const readLen = len !== undefined ? Math.min(len, buf.length) : buf.length;
+  const result = buf.data.subarray(buf.start, buf.start + readLen);
+  return result;
+}
+
 export function bufPush(buf: DynBuf, data: Buffer): void {
   const newLen = buf.length + data.length;
   const freeSpaceR = buf.data.length - (buf.start + buf.length);

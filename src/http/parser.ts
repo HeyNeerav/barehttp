@@ -1,6 +1,6 @@
 import type { HTTPReq } from "./types";
 import { HTTPError } from "./http-error";
-import { bufPop, type DynBuf } from "@/buffer/dynamic-buffer";
+import { bufGet, bufPop, type DynBuf } from "@/buffer/dynamic-buffer";
 
 const CRLF = Buffer.from("\r\n");
 const SP = 0x20;
@@ -12,9 +12,7 @@ for (const ch of "!#$%&'*+-.^_`|~0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijk
 }
 
 export function cutMessage(buf: DynBuf): null | HTTPReq {
-  const idx = buf.data
-    .subarray(buf.start, buf.start + buf.length)
-    .indexOf("\r\n\r\n");
+  const idx = bufGet(buf).indexOf("\r\n\r\n");
 
   if (idx < 0) {
     if (buf.length >= kMaxHeaderLen) {
