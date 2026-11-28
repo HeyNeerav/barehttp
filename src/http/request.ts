@@ -1,4 +1,4 @@
-import { HTTPError } from "./HTTPError";
+import { HTTPError } from "./http-error";
 import { fieldGet, parseDec } from "./parser";
 import type { BodyReader, BufferGenerator, HTTPReq, HTTPRes } from "./types";
 

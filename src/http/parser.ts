@@ -1,5 +1,5 @@
 import type { HTTPReq } from "./types";
-import { HTTPError } from "./HTTPError";
+import { HTTPError } from "./http-error";
 
 const CRLF = Buffer.from("\r\n");
 const SP = 0x20;
@@ -46,7 +46,11 @@ function parseRequestLine(line: Buffer): [string, string, string] {
   const uri = line.subarray(firstSpace + 1, secondSpace);
   const version = line.subarray(secondSpace + 1);
 
-  return [method.toString("ascii"), uri.toString("ascii"), version.toString("ascii")];
+  return [
+    method.toString("ascii"),
+    uri.toString("ascii"),
+    version.toString("ascii"),
+  ];
 }
 
 function validateHeader(header: Buffer): boolean {
@@ -117,7 +121,7 @@ export function fieldGet(headers: Buffer[], key: string): null | Buffer {
     }
   }
   return null;
-};
+}
 
 export function parseDec(s: string) {
   if (s.length === 0) {

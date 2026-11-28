@@ -1,4 +1,4 @@
-import { HTTPError } from "./HTTPError";
+import { HTTPError } from "./http-error";
 import { parseHTTPReq } from "./parser";
 import { writeHTTPResp } from "./response";
 import type { BodyReader, HTTPReq, HTTPRes } from "./types";
