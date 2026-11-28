@@ -1,7 +1,4 @@
-import { fieldGet } from "./parser";
 import type { HTTPRes } from "./types";
-import { HTTPError } from "./HTTPError";
-
 import type { BufferedWriter } from "@/tcp/types";
 
 function statusText(code: number): string {
@@ -25,7 +22,9 @@ function statusText(code: number): string {
 
 function calculateRespLen(resp: HTTPRes): number {
   let len = 0;
-  len += Buffer.byteLength(`HTTP/1.1 ${resp.code} ${statusText(resp.code)}\r\n`);
+  len += Buffer.byteLength(
+    `HTTP/1.1 ${resp.code} ${statusText(resp.code)}\r\n`,
+  );
 
   for (const header of resp.headers) {
     len += header.length + 2;
@@ -38,7 +37,7 @@ function calculateRespLen(resp: HTTPRes): number {
 export function encodeHTTPResp(resp: HTTPRes, buf: Buffer): number {
   let pos = 0;
   const statusLine = `HTTP/1.1 ${resp.code} ${statusText(resp.code)}\r\n`;
-  
+
   pos += buf.write(statusLine, pos, "latin1");
   for (const header of resp.headers) {
     header.copy(buf, pos);
@@ -46,7 +45,6 @@ export function encodeHTTPResp(resp: HTTPRes, buf: Buffer): number {
     buf[pos++] = 0x0d; // CR \r
     buf[pos++] = 0x0a; // LF \n
   }
-
 
   buf[pos++] = 0x0d;
   buf[pos++] = 0x0a;
@@ -59,11 +57,10 @@ export async function writeHTTPResp(
   resp: HTTPRes,
 ): Promise<void> {
   if (resp.body.length < 0) {
-    throw new HTTPError(501, "TODO: chunked encoding");
+    resp.headers.push(Buffer.from("Transfer-Encoding: chunked"));
+  } else {
+    resp.headers.push(Buffer.from(`Content-Length: ${resp.body.length}`));
   }
-
-  console.assert(!fieldGet(resp.headers, "Content-Length"));
-  resp.headers.push(Buffer.from(`Content-Length: ${resp.body.length}`));
 
   const headerLen = calculateRespLen(resp);
   if (writer.available() < headerLen) {
@@ -81,12 +78,28 @@ export async function writeHTTPResp(
     await writer.write(fallbackBuf);
   }
 
-  while (true) {
-    const data = await resp.body.read();
-    if (data.length === 0) {
-      break;
+  await writer.flush();
+
+  const CRLF = Buffer.from("\r\n");
+
+  for (let last = false; !last; ) {
+    let data = await resp.body.read();
+    last = data.length === 0;
+
+    if (resp.body.length < 0) {
+      data = Buffer.concat([
+        Buffer.from(data.length.toString(16)),
+        CRLF,
+        data,
+        CRLF,
+      ]);
     }
-    await writer.write(data);
+
+    if (data.length) {
+      await writer.write(data);
+    }
+
+    await writer.flush();
   }
 
   await writer.flush();
