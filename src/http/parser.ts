@@ -1,13 +1,31 @@
 import type { HTTPReq } from "./types";
 import { HTTPError } from "./http-error";
+import { bufPop, type DynBuf } from "@/buffer/dynamic-buffer";
 
 const CRLF = Buffer.from("\r\n");
 const SP = 0x20;
 const COLON = 0x3a;
-// const OWS = Buffer.from(" \t");
+const kMaxHeaderLen = 1024 * 8;
 const TOKEN_CHARS = new Uint8Array(128);
 for (const ch of "!#$%&'*+-.^_`|~0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz") {
   TOKEN_CHARS[ch.charCodeAt(0)] = 1;
+}
+
+export function cutMessage(buf: DynBuf): null | HTTPReq {
+  const idx = buf.data
+    .subarray(buf.start, buf.start + buf.length)
+    .indexOf("\r\n\r\n");
+
+  if (idx < 0) {
+    if (buf.length >= kMaxHeaderLen) {
+      throw new HTTPError(413, "Header is too large");
+    }
+    return null;
+  }
+
+  const msg = parseHTTPReq(buf.data.subarray(buf.start, buf.start + idx + 4));
+  bufPop(buf, idx + 4);
+  return msg;
 }
 
 function splitLines(buf: Buffer): Buffer[] {

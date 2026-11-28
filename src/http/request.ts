@@ -111,7 +111,7 @@ export function readerFromGenerator(gen: BufferGenerator): BodyReader {
     read: async (): Promise<Buffer> => {
       const r = await gen.next();
       if (r.done) {
-        return Buffer.from(""); //EOF
+        return Buffer.from("");
       } else {
         console.assert(r.value.length > 0);
         return r.value;
@@ -165,44 +165,5 @@ export function readerFromMemory(data: Buffer): BodyReader {
         return data;
       }
     },
-  };
-}
-
-async function* countSheep(): BufferGenerator {
-  for (let i = 0; i < 100; i++) {
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-    yield Buffer.from(`${i}\n`);
-  }
-}
-
-export async function handleReq(
-  req: HTTPReq,
-  body: BodyReader,
-): Promise<HTTPRes> {
-  let resp: BodyReader;
-  switch (req.uri) {
-    case "/sheep":
-      resp = readerFromGenerator(countSheep());
-      break;
-    case "/echo":
-      const chunks: Buffer[] = [];
-
-      while (true) {
-        const data = await body.read();
-        if (data.length === 0) {
-          break;
-        }
-        chunks.push(data);
-      }
-      resp = readerFromMemory(Buffer.concat(chunks));
-      break;
-    default:
-      resp = readerFromMemory(Buffer.from("hello world\n"));
-  }
-
-  return {
-    code: 200,
-    headers: [Buffer.from("Server: barehttp")],
-    body: resp,
   };
 }

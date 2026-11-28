@@ -1,31 +1,13 @@
 import { HTTPError } from "./http-error";
-import { parseHTTPReq } from "./parser";
+import { cutMessage } from "./parser";
 import { writeHTTPResp } from "./response";
 import type { BodyReader, HTTPReq, HTTPRes } from "./types";
-import { handleReq, readerFromMemory, readerFromReq } from "./request";
+import { readerFromMemory, readerFromReq } from "./request";
 
+import { handleReq } from "@/handlers";
 import type { TCPConn } from "@/tcp/types";
 import { createBufferedWriter, soRead } from "@/tcp/connection";
-import { bufPop, bufPush, type DynBuf } from "@/buffer/dynamic-buffer";
-
-const kMaxHeaderLen = 1024 * 8;
-
-export function cutMessage(buf: DynBuf): null | HTTPReq {
-  const idx = buf.data
-    .subarray(buf.start, buf.start + buf.length)
-    .indexOf("\r\n\r\n");
-
-  if (idx < 0) {
-    if (buf.length >= kMaxHeaderLen) {
-      throw new HTTPError(413, "Header is too large");
-    }
-    return null;
-  }
-
-  const msg = parseHTTPReq(buf.data.subarray(buf.start, buf.start + idx + 4));
-  bufPop(buf, idx + 4);
-  return msg;
-}
+import { bufPush, type DynBuf } from "@/buffer/dynamic-buffer";
 
 export async function serveClient(conn: TCPConn): Promise<void> {
   const { socket } = conn;
