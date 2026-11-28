@@ -3,6 +3,8 @@ export type BodyReader = {
   read: () => Promise<Buffer>;
 };
 
+export type BufferGenerator = AsyncGenerator<Buffer, void, void>;
+
 export type HTTPReq = {
   method: string;
   uri: string;
