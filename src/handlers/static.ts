@@ -1,6 +1,9 @@
 import { readerFromMemory } from "@/http/request";
 import type { BodyReader, HTTPRes } from "@/http/types";
-import fs from "fs/promises";
+import fs from "node:fs/promises";
+import path from "node:path";
+
+const STATIC_ROOT = path.resolve(process.cwd(), "public");
 
 function resp404() {
   return {
@@ -29,11 +32,25 @@ function readerFromStaticFile(fp: fs.FileHandle, size: number): BodyReader {
   }
 }
 
-export async function serveStaticFile(path: string): Promise<HTTPRes> {
+export async function serveStaticFile(pathStr: string): Promise<HTTPRes> {
   let fp: null | fs.FileHandle = null;
 
   try {
-    fp = await fs.open(path, "r");
+    const realRoot = await fs.realpath(STATIC_ROOT);
+    const filePath = await fs.realpath(
+      path.resolve(realRoot, pathStr)
+    );
+
+    const relativePath = path.relative(realRoot, filePath);
+
+    if (
+      relativePath.startsWith("..") ||
+      path.isAbsolute(relativePath)
+    ) {
+      return resp404();
+    }
+
+    fp = await fs.open(filePath, "r");
     const stat = await fp.stat();
 
     if (!stat.isFile()) { 
