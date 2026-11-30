@@ -109,6 +109,9 @@ export function readerFromGenerator(gen: BufferGenerator): BodyReader {
         return r.value;
       }
     },
+    close: async (): Promise<void> => {
+      await gen.return();
+    }
   };
 }
 
