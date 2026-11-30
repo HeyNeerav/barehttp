@@ -1,6 +1,7 @@
 export type BodyReader = {
   length: number;
   read: () => Promise<Buffer>;
+  close? : () => Promise<void>;
 };
 
 export type BufferGenerator = AsyncGenerator<Buffer, void, void>;

@@ -38,7 +38,11 @@ export async function serveClient(conn: TCPConn): Promise<void> {
 
     const reqBody: BodyReader = readerFromReq(conn, buf, msg);
     const res: HTTPRes = await handleReq(msg, reqBody);
-    await writeHTTPResp(writer, res);
+    try {
+      await writeHTTPResp(writer, res);
+    } finally {
+      await res.body.close?.();
+    }
 
     if (msg.version === "HTTP/1.0") {
       return;
