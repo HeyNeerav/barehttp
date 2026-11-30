@@ -3,17 +3,22 @@ import { handleSheep } from "./sheep";
 
 import { readerFromMemory } from "@/http/request";
 import type { BodyReader, HTTPReq, HTTPRes } from "@/http/types";
+import { serveStaticFile } from "./static";
 
 export async function handleReq(
   req: HTTPReq,
   body: BodyReader,
 ): Promise<HTTPRes> {
-  switch (req.uri.toString()) {
+  const uri = req.uri.toString();
+  switch (uri) {
     case "/echo":
       return handleEcho(body);
 
     case "/sheep":
       return handleSheep();
+    
+    case "/files/":
+      return serveStaticFile(uri.substring("/files/".length))
 
     default:
       return {
