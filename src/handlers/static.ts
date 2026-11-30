@@ -37,13 +37,14 @@ export async function serveStaticFile(path: string): Promise<HTTPRes> {
     const stat = await fp.stat();
 
     if (!stat.isFile()) { 
-      resp404();
+      return resp404();
     }
 
     const size = stat.size;
 
     const reader: BodyReader = readerFromStaticFile(fp, size);
 
+    fp = null;
     return {
       code: 200,
       headers: [Buffer.from("Server: barehttp")],
@@ -54,6 +55,5 @@ export async function serveStaticFile(path: string): Promise<HTTPRes> {
     return resp404();
   } finally {
     await fp?.close();
-    fp = null;
   }
 }

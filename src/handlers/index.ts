@@ -10,15 +10,17 @@ export async function handleReq(
   body: BodyReader,
 ): Promise<HTTPRes> {
   const uri = req.uri.toString();
+
+  if (uri.startsWith("/files/")) {
+    return serveStaticFile(uri.substring("/files/".length));
+  }
+
   switch (uri) {
     case "/echo":
       return handleEcho(body);
 
     case "/sheep":
       return handleSheep();
-    
-    case "/files/":
-      return serveStaticFile(uri.substring("/files/".length))
 
     default:
       return {
